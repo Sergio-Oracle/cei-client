@@ -350,6 +350,13 @@ ipcMain.handle('cei:exit-hint', (e, code) => {
   exam.exitHint = /^\d{4}-?\d{4}$/.test(c) ? c : ''
   return { ok: true }
 })
+// Bouton « Quitter l'application » de la page (1.11.0) : l'étudiant n'a plus ni raccourci ni saisie. Même contrôle que la fenêtre de sortie : le SERVEUR vérifie le code (usage unique, 15 min, nombre d'essais limité).
+ipcMain.handle('cei:quit-with-code', (e, code) => {
+  if (!fromAllowed(e)) return { ok: false, message: 'Demande refusée.' }
+  const c = String(code || exam.exitHint || '').trim()
+  if (!/^\d{4}-?\d{4}$/.test(c)) return { ok: false, message: "Le code de sortie n'est pas valide : demandez-en un nouveau au surveillant." }
+  return submitQuitCode(c)
+})
 ipcMain.handle('cei:exit-hint-get', e => (quitWin && !quitWin.isDestroyed() && e.sender === quitWin.webContents) ? exam.exitHint : '')   // lu seulement par la fenêtre de sortie elle-même
 
 // ── Fenêtre d'assistance : sites choisis par l'enseignant pour CET examen, contenus dans l'application ──────────────────────

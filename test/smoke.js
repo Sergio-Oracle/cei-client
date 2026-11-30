@@ -143,6 +143,15 @@ const has = t => events.some(e => e.type === t)
   const f4 = await window.__testQuitField()
   rep('code effacé par la page (utilisé, expiré ou remplacé) : champ vide', f4 && f4.value === '', JSON.stringify(f4))
   await c.setExitCode('4289-6353')
+  // ── bouton « Quitter l'application » de la page (1.11.0) ──
+  const bx0 = await c.quitWithCode('abc')
+  rep('quitWithCode : valeur qui n\\'est pas un code → refusée sans appel au serveur', bx0 && !bx0.ok && /pas valide/.test(bx0.message), JSON.stringify(bx0))
+  await c.setExitCode(null)
+  const bx1 = await c.quitWithCode()
+  rep('quitWithCode sans code (rien confié) : refusée', bx1 && !bx1.ok, JSON.stringify(bx1))
+  const bx2 = await c.quitWithCode('0000-0000')
+  rep('quitWithCode : mauvais code → refusé par le serveur, l\\'application reste verrouillée', bx2 && !bx2.ok && /Code incorrect/.test(bx2.message) && (await c.status()).examMode, JSON.stringify(bx2))
+  await c.setExitCode('4289-6353')
   const lv = await c.leaveExamMode(); await wait(300)
   const st2 = await c.status()
   rep('mode examen quitté', lv.ok && st2 && !st2.examMode && !st2.kiosk, JSON.stringify(st2))
@@ -152,7 +161,7 @@ const has = t => events.some(e => e.type === t)
   // le dernier essai (bon code) ferme l'application : le rapport part AVANT
   await fetch('/report', { method: 'POST', body: JSON.stringify(out) })
   await c.enterExamMode({ maxMinutes: 60, examId: 7, userId: 42 })
-  await window.__testQuit('1234-5678')
+  await c.quitWithCode('1234-5678')          // le vrai bouton de la page : le serveur d'essai accepte, l'application se ferme
 })().catch(e => { console.log('ERREUR page: ' + e.message); fetch('/report', { method: 'POST', body: JSON.stringify([{ n: 'erreur page', ok: false, d: e.message }]) }) })
 </script>`
 
