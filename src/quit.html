@@ -4,7 +4,7 @@
 input{width:100%;padding:11px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:22px;letter-spacing:4px;text-align:center;box-sizing:border-box}
 button{margin-top:12px;width:100%;padding:11px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:16px;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:wait}#m{margin-top:10px;color:#fca5a5;font-size:14px;min-height:36px}</style></head>
 <body><div class="box"><h1>Code de sortie d'urgence</h1>
-<p>Code à 8 chiffres, généré pour vous par le surveillant : valable 15 minutes, utilisable une seule fois. Il est vérifié par le serveur.</p>
+<p>Code à 8 chiffres, généré pour vous par le surveillant : valable 15 minutes, utilisable une seule fois. Il est vérifié par le serveur.</p><p id="n" style="color:#86efac;font-weight:600"></p>
 <input id="c" inputmode="numeric" autocomplete="off" maxlength="9" autofocus placeholder="0000-0000"><button id="b">Quitter l'application</button><div id="m"></div></div>
 <script>
 const {ipcRenderer}=require('electron')
@@ -16,4 +16,8 @@ const go=async()=>{
   if(!r.ok){m.style.color='#fca5a5';m.textContent=r.message||'Code refusé';c.select()}
 }
 b.onclick=go;c.addEventListener('keydown',e=>{if(e.key==='Enter')go()})
+// Code déjà reçu du surveillant (affiché sur la page d'examen) : champ rempli, il ne reste qu'à cliquer sur « Quitter l'application »
+ipcRenderer.invoke('cei:exit-hint-get').then(h=>{
+  if(h){c.value=h;document.getElementById('n').textContent='Votre code est déjà saisi : cliquez sur « Quitter l\'application ».';b.focus()}
+}).catch(()=>{})
 </script></body></html>

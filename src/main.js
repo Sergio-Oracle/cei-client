@@ -49,7 +49,7 @@ const timers = []
 let globalOk = []
 let helperFlag = false                       // la préparation du poste (aide administrateur) est-elle installée ? (information, voir guard.helperAvailable)
 const exam = { active: false, since: 0, maxTimer: null, blurAt: 0, lastShortcutAt: 0, forbiddenSeen: new Map(), remoteSeen: false, stuck: '', lastFocus: 'main',
-  examId: 0, userId: 0, allowedSites: [], allowedApps: [] }
+  examId: 0, userId: 0, allowedSites: [], allowedApps: [], exitHint: '' }
 let assistWin = null
 
 // Lien « Ouvrir dans l'application » depuis la plateforme : ceiexamen://exam/<id>
@@ -289,6 +289,7 @@ function enterExamMode(opts = {}) {
 }
 
 function leaveExamMode() {
+  exam.exitHint = ''                                        // le code (à usage unique) ne reste jamais en mémoire après l'examen
   if (!exam.active) return { ok: true }
   exam.active = false
   clearTimeout(exam.maxTimer)
@@ -341,6 +342,15 @@ async function submitQuitCode(code) {
   } finally { clearTimeout(to) }
 }
 ipcMain.handle('cei:quit-code', (_e, code) => submitQuitCode(code))
+// Code de sortie déjà reçu par la page (donné par le surveillant, affiché à l'étudiant) : la page le confie à l'application, qui pré-remplit la fenêtre « Code de sortie » (1.10.0).
+// Conservé en mémoire seulement, jamais écrit sur le disque ; le serveur vérifie toujours le code (usage unique, 15 min) : ce pré-remplissage ne donne aucun droit de plus.
+ipcMain.handle('cei:exit-hint', (e, code) => {
+  if (!fromAllowed(e)) return { ok: false }
+  const c = String(code || '').trim()
+  exam.exitHint = /^\d{4}-?\d{4}$/.test(c) ? c : ''
+  return { ok: true }
+})
+ipcMain.handle('cei:exit-hint-get', e => (quitWin && !quitWin.isDestroyed() && e.sender === quitWin.webContents) ? exam.exitHint : '')   // lu seulement par la fenêtre de sortie elle-même
 
 // ── Fenêtre d'assistance : sites choisis par l'enseignant pour CET examen, contenus dans l'application ──────────────────────
 function openAssist(url) {
@@ -531,6 +541,12 @@ if (cfg.test) {                                           // uniquement pour les
   ipcMain.handle('cei:test-input', (_e, spec) => { win.webContents.sendInputEvent(spec); return true })
   ipcMain.handle('cei:test-blur', () => { exam.forceBlur = true; return true })
   ipcMain.handle('cei:test-quit', (_e, code) => submitQuitCode(code))
+  ipcMain.handle('cei:test-quit-field', async () => {          // ouvre la fenêtre de sortie et lit ce qu'elle affiche (essai du pré-remplissage)
+    openQuitPrompt(); await new Promise(r => setTimeout(r, 1200))
+    const v = await quitWin.webContents.executeJavaScript("JSON.stringify({value: document.getElementById('c').value, focus: document.activeElement && document.activeElement.id, note: document.getElementById('n').textContent})")
+    try { quitWin.destroy() } catch { /* fermée */ }
+    return JSON.parse(v)
+  })
   ipcMain.handle('cei:test-close', () => { win.close(); return !!(win && !win.isDestroyed()) })
 }
 

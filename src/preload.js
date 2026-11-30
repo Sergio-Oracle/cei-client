@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('ceiClient', {
   updateNow: () => ipcRenderer.invoke('cei:update-now'),          // la page demande la mise à jour (version trop ancienne refusée par le serveur)
   updateInfo: () => ipcRenderer.invoke('cei:update-info'),
   leaveExamMode: () => ipcRenderer.invoke('cei:leave'),
+  setExitCode: code => ipcRenderer.invoke('cei:exit-hint', code),     // 1.10.0 : code de sortie reçu du surveillant, pré-rempli dans la fenêtre « Code de sortie » (null = l'effacer)
 })
 
 ipcRenderer.on('cei:event', (_e, d) => {
@@ -32,5 +33,6 @@ if (process.env.CEI_TEST === '1') {          // aides d'essai : jamais présente
   contextBridge.exposeInMainWorld('__testBlur', () => ipcRenderer.invoke('cei:test-blur'))
   contextBridge.exposeInMainWorld('__testClose', () => ipcRenderer.invoke('cei:test-close'))
   contextBridge.exposeInMainWorld('__testQuit', code => ipcRenderer.invoke('cei:test-quit', code))
+  contextBridge.exposeInMainWorld('__testQuitField', () => ipcRenderer.invoke('cei:test-quit-field'))
   contextBridge.exposeInMainWorld('__testKeys', spec => ipcRenderer.invoke('cei:test-input', spec))
 }
